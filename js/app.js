@@ -709,6 +709,13 @@ async function doExport() {
 /* ================= 그리기 루프 ================= */
 
 function drawLoop() {
+  if (analyser) {
+    analyser.getByteFrequencyData(freqBuf);
+    drawSpectrum($('#spectrum'), freqBuf, audioCtx ? audioCtx.sampleRate : 48000);
+  } else {
+    drawSpectrum($('#spectrum'), new Uint8Array(1024), 48000);
+  }
+
   if (state.loaded) {
     drawWave($('#wave'), {
       peaks: state.peaksMaster,
@@ -717,13 +724,6 @@ function drawLoop() {
       duration: play.duration,
       active: state.ab,
     });
-
-    if (analyser) {
-      analyser.getByteFrequencyData(freqBuf);
-      drawSpectrum($('#spectrum'), freqBuf, audioCtx ? audioCtx.sampleRate : 48000);
-    } else {
-      drawSpectrum($('#spectrum'), new Uint8Array(1024), 48000);
-    }
 
     if (play.playing && analyserL && analyserR) {
       analyserL.getFloatTimeDomainData(ptimeBuf);
