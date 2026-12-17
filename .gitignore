@@ -1,0 +1,6 @@
+test/*.wav
+test/*.mp3
+test/*.flac
+test/out/
+node_modules/
+.DS_Store

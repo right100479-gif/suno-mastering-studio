@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Suno Mastering Studio — 수노 음원 마스터링</title>
+<meta name="description" content="Suno AI 음원을 판매·유통 규격(–14 LUFS / –1.0 dBTP)으로 마스터링하는 100% 브라우저 기반 한국어 웹앱. 파일은 서버로 전송되지 않습니다.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0f14'/%3E%3Cg stroke='%2331e0b6' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M20 38v-6'/%3E%3Cpath d='M32 46V18'/%3E%3Cpath d='M44 34v-4'/%3E%3Cpath d='M20 26v-2'/%3E%3Cpath d='M44 26v-2'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+      <rect width="64" height="64" rx="16" fill="#0e1620" stroke="#22303f"/>
+      <g stroke="#31e0b6" stroke-width="4" stroke-linecap="round">
+        <path d="M20 44V36"/><path d="M20 28v-8"/>
+        <path d="M32 46V30"/><path d="M32 22V18"/>
+        <path d="M44 44v-6"/><path d="M44 30v-10"/>
+      </g>
+    </svg>
+    <div class="brand-text">
+      <h1>Suno Mastering Studio</h1>
+      <p>수노 음원을 판매·유통 규격으로 마스터링</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="pill pill-local" title="업로드된 오디오는 어떤 서버로도 전송되지 않습니다.">
+      <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 1.5 3 3.6v4.1c0 3.2 2.1 6.1 5 6.8 2.9-.7 5-3.6 5-6.8V3.6L8 1.5Z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+      100% 브라우저 처리
+    </span>
+    <a class="pill pill-link" id="repoLink" href="https://github.com/right100479-gif/suno-mastering-studio" target="_blank" rel="noopener">GitHub ↗</a>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- ================= 왼쪽: 분석 · 재생 ================= -->
+  <div class="col-main">
+
+    <section class="card" id="loadCard">
+      <div class="card-head">
+        <h2><span class="step">1</span> 음원 불러오기</h2>
+        <span class="hint">MP3 · WAV · FLAC · M4A · OGG</span>
+      </div>
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="음원 파일 선택 또는 끌어다 놓기">
+        <svg class="dz-icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+          <path d="M12 16V4m0 0 4 4m-4-4-4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <p class="dz-title">파일을 끌어다 놓거나 <u>클릭해서 선택</u></p>
+        <p class="dz-sub">음원은 외부 서버로 전송되지 않고, 이 브라우저 안에서만 처리됩니다.</p>
+        <input type="file" id="fileInput" accept="audio/*,.mp3,.wav,.flac,.m4a,.ogg,.aac,.opus" hidden>
+      </div>
+      <div class="file-strip" id="fileStrip" hidden>
+        <div class="file-meta">
+          <div class="file-name" id="fileName">—</div>
+          <div class="file-tags" id="fileTags"></div>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="changeFile" type="button">다른 파일</button>
+      </div>
+    </section>
+
+    <section class="card" id="waveCard">
+      <div class="wave-head">
+        <div class="ab-switch" role="group" aria-label="A/B 비교">
+          <button class="ab-btn" data-ab="original" type="button">원본 <kbd>A</kbd></button>
+          <button class="ab-btn is-active" data-ab="master" type="button">마스터 <kbd>B</kbd></button>
+        </div>
+        <div class="wave-head-right">
+          <label class="switch" title="두 버전의 음량 차이를 없애고 음색만 비교합니다.">
+            <input type="checkbox" id="levelMatch" checked>
+            <span>레벨 매치</span>
+          </label>
+          <span class="render-status" id="renderStatus" hidden>
+            <span class="spinner" aria-hidden="true"></span><span id="renderStatusText">처리 중…</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="wave-wrap" id="waveWrap">
+        <canvas id="wave" aria-label="파형"></canvas>
+        <div class="wave-empty" id="waveEmpty">음원을 불러오면 파형과 분석 수치가 표시됩니다</div>
+      </div>
+
+      <div class="transport">
+        <button class="btn-play" id="playBtn" type="button" aria-label="재생" disabled>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path id="playIcon" d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
+        </button>
+        <div class="time" id="timeLabel"><span id="tCur">0:00</span> <span class="time-sep">/</span> <span id="tTot">0:00</span></div>
+        <div class="vol">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19V5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <input type="range" id="volume" min="-40" max="6" step="1" value="0" aria-label="재생 음량">
+        </div>
+        <div class="loop-note" id="abNote">원본 ↔ 마스터를 오가며 비교하세요</div>
+      </div>
+    </section>
+
+    <section class="card" id="analysisCard">
+      <div class="card-head">
+        <h2><span class="step">2</span> 측정 결과 <span class="sub">ITU-R BS.1770-4</span></h2>
+        <span class="target-badge" id="targetBadge">목표 –14.0 LUFS / –1.0 dBTP</span>
+      </div>
+      <div class="metrics" id="metrics">
+        <div class="metric-row metric-head">
+          <div class="m-name"></div><div class="m-orig">원본</div><div class="m-mast">마스터</div><div class="m-diff">차이</div>
+        </div>
+        <div class="metric-row" data-metric="lufs">
+          <div class="m-name">통합 라우드니스 <span class="m-unit">LUFS</span></div>
+          <div class="m-orig" id="m-lufs-o">—</div><div class="m-mast" id="m-lufs-m">—</div><div class="m-diff" id="m-lufs-d">—</div>
+        </div>
+        <div class="metric-row" data-metric="tp">
+          <div class="m-name">트루 피크 <span class="m-unit">dBTP</span><span class="m-note">4× 오버샘플</span></div>
+          <div class="m-orig" id="m-tp-o">—</div><div class="m-mast" id="m-tp-m">—</div><div class="m-diff" id="m-tp-d">—</div>
+        </div>
+        <div class="metric-row" data-metric="sp">
+          <div class="m-name">샘플 피크 <span class="m-unit">dBFS</span></div>
+          <div class="m-orig" id="m-sp-o">—</div><div class="m-mast" id="m-sp-m">—</div><div class="m-diff" id="m-sp-d">—</div>
+        </div>
+        <div class="metric-row" data-metric="lra">
+          <div class="m-name">라우드니스 레인지 <span class="m-unit">LU</span><span class="m-note">LRA</span></div>
+          <div class="m-orig" id="m-lra-o">—</div><div class="m-mast" id="m-lra-m">—</div><div class="m-diff" id="m-lra-d">—</div>
+        </div>
+        <div class="metric-row" data-metric="dc">
+          <div class="m-name">DC 오프셋 <span class="m-unit">dBFS</span><span class="m-note">자동 제거</span></div>
+          <div class="m-orig" id="m-dc-o">—</div><div class="m-mast" id="m-dc-m">—</div><div class="m-diff" id="m-dc-d">—</div>
+        </div>
+      </div>
+      <p class="metrics-foot" id="metricsFoot">음원을 불러오면 원본과 마스터를 나란히 비교합니다.</p>
+    </section>
+
+    <section class="card" id="meterCard">
+      <div class="card-head">
+        <h2>실시간 모니터</h2>
+        <span class="hint" id="meterHint">재생 중에 스펙트럼과 피크가 움직입니다</span>
+      </div>
+      <div class="meter-body">
+        <canvas id="spectrum" aria-label="실시간 스펙트럼"></canvas>
+        <div class="peak-panel">
+          <div class="pk" data-ch="L"><span class="pk-label">L</span><div class="pk-bar"><i></i></div><span class="pk-val">−∞</span></div>
+          <div class="pk" data-ch="R"><span class="pk-label">R</span><div class="pk-bar"><i></i></div><span class="pk-val">−∞</span></div>
+          <div class="pk-lufs"><span class="pk-label">LUFS</span><strong id="liveLufs">—</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="guideCard">
+      <div class="card-head">
+        <h2>판매 규격 한눈에 보기</h2>
+        <span class="hint">플랫폼별 권장 마스터 기준</span>
+      </div>
+      <div class="guide">
+        <div class="guide-row"><span class="g-name">멜론 · 지니 · 스포티파이 · 애플뮤직</span><span class="g-val">−14 LUFS / −1.0 dBTP</span></div>
+        <div class="guide-row"><span class="g-name">유튜브 · 유튜브 뮤직</span><span class="g-val">−14 LUFS</span></div>
+        <div class="guide-row"><span class="g-name">스톡 · BGM · 영상 배경음</span><span class="g-val">−16 ~ −20 LUFS</span></div>
+        <div class="guide-row"><span class="g-name">CD · 고음압 마스터</span><span class="g-val">−11 ~ −9 LUFS</span></div>
+      </div>
+      <div class="guide-note">
+        <p><b>LUFS</b>는 사람이 느끼는 음량, <b>dBTP</b>는 재생 기기에서 찌그러지지 않을 최대치입니다. 유통사는 대개 −14 LUFS / −1.0 dBTP를 요구하고, 넘겨서 보내면 자동으로 줄여 버립니다.</p>
+        <p><b>수노 음원</b>은 4~5kHz가 날카롭고 110Hz 부근이 뭉치는 경향이 있어, 「수노 AI 치찰음 클린」으로 먼저 다듬으면 귀가 편해집니다.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= 오른쪽: 프리셋 · 체인 · 내보내기 ================= -->
+  <aside class="col-side">
+
+    <section class="card" id="presetCard">
+      <div class="card-head">
+        <h2><span class="step">3</span> 판매용 프리셋</h2>
+      </div>
+      <div class="presets" id="presets"></div>
+    </section>
+
+    <section class="card" id="chainCard">
+      <div class="card-head">
+        <h2><span class="step">4</span> 마스터링 체인</h2>
+        <button class="btn btn-ghost btn-xs" id="resetChain" type="button">초기화</button>
+      </div>
+
+      <div class="eq-view">
+        <canvas id="eqCurve" aria-label="EQ 응답 곡선"></canvas>
+        <div class="eq-legend"><span>20Hz</span><span>100</span><span>1k</span><span>10k</span><span>20k</span></div>
+      </div>
+
+      <div id="controls"></div>
+    </section>
+
+    <section class="card" id="exportCard">
+      <div class="card-head">
+        <h2><span class="step">5</span> 판매용 WAV 내보내기</h2>
+      </div>
+      <div class="export-grid">
+        <label class="field">
+          <span>샘플레이트</span>
+          <select id="sampleRate">
+            <option value="48000">48 kHz</option>
+            <option value="44100">44.1 kHz</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>비트 심도</span>
+          <select id="bitDepth">
+            <option value="24">24-bit PCM</option>
+            <option value="16">16-bit PCM + TPDF 디더링</option>
+          </select>
+        </label>
+      </div>
+      <button class="btn btn-primary btn-block" id="exportBtn" type="button" disabled>
+        WAV 다운로드
+      </button>
+      <p class="export-note" id="exportNote">마스터가 완성되면 내보낼 수 있습니다.</p>
+      <p class="privacy">
+        <strong>파일은 이 브라우저 밖으로 나가지 않습니다.</strong> 디코딩·EQ·리미팅·WAV 인코딩까지 모든 과정이 기기 안에서 실행됩니다.
+      </p>
+    </section>
+
+    <footer class="foot">
+      <span>Suno Mastering Studio</span>
+      <span class="dot">·</span>
+      <a id="repoLink2" href="https://github.com/right100479-gif/suno-mastering-studio" target="_blank" rel="noopener">소스 보기</a>
+      <span class="dot">·</span>
+      <span>MIT License</span>
+    </footer>
+  </aside>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="overlay-box">
+    <div class="spinner spinner-lg" aria-hidden="true"></div>
+    <p id="overlayText">마스터링 처리 중…</p>
+    <div class="progress"><i id="overlayBar"></i></div>
+  </div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
