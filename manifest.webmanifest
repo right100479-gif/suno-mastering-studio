@@ -1,0 +1,26 @@
+{
+  "name": "Suno Mastering Studio",
+  "short_name": "Suno Mastering",
+  "description": "Suno AI 음원을 판매·유통 규격(–14 LUFS / –1.0 dBTP)으로 마스터링하는 브라우저 기반 한국어 웹앱",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0f14",
+  "theme_color": "#0b0f14",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
